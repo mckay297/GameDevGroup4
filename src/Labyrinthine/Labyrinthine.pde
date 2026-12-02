@@ -7,21 +7,27 @@ ArrayList<Enemy> enemies;
 ArrayList<Item> items;
 int px, py;
 float speed, stamina;
-boolean upPressed, downPressed, leftPressed, rightPressed, sprinting, isStarted, isGameOver;
+boolean upPressed, downPressed, leftPressed, rightPressed, sprinting, isStarted, isGameOver, isWin;
+int mazeNumber = 1;      // 1-3 are mazes, then the boss room
+boolean inBossRoom = false;
+int winTimer = 0;
 PImage startScreen;
 PImage guiOverlay;
+PImage archImg;   // gateway to the next maze (drawn on the exit tile)
 Gif gifRest, gifUp, gifDown, gifLeft, gifRight;
 Gif snakeIdle, snakeAttack;
 
 void setup() {
   isStarted = false;
   isGameOver = false;
+  isWin = false;
   size(1080, 720);
   frameRate(30);
   speed = 3;
   stamina = 100;
   startScreen = loadImage("Labyrinthine.png");
   guiOverlay = loadImage("GUI.png");
+  archImg = loadImage("Arch.png");
   p1 = new Player(width/2, height/2, this);
   minotaur = new Boss(0, 0, this);
 
@@ -44,13 +50,13 @@ void setup() {
 
 // Builds a new random maze and puts the player at the start, Minotaur in the center, and snakes/potions along paths
 void mazegenerate() {
+  inBossRoom = false;
   maze = new MazeGen(25, 25, 80);   // 25x25 cells, 80px per tile
   maze.generate();
   p1.x = int(maze.startX());
   p1.y = int(maze.startY());
-  minotaur.x = int(maze.centerX());
-  minotaur.y = int(maze.centerY());
-  minotaur.health = 1000;
+  minotaur.setPosition(int(maze.centerX()), int(maze.centerY()));
+  minotaur.reset();   // asleep and stationary in the maze levels
 
   // Spawn snakes and health potions randomly along open floor tiles
   enemies.clear();
@@ -80,6 +86,52 @@ void mazegenerate() {
       }
     }
   }
+
+  // Mazes 2 and 3: two guaranteed potions near the start (maze 1 skips them, player is at full HP)
+  if (mazeNumber > 1) {
+    spawnStartPotions(2);
+  }
+}
+
+// Puts n health potions on open floor close to the start of the maze
+void spawnStartPotions(int n) {
+  ArrayList<int[]> spots = new ArrayList<int[]>();
+  for (int gx = 1; gx < maze.gw - 1; gx++) {
+    for (int gy = 1; gy < maze.gh - 1; gy++) {
+      int steps = abs(gx - 1) + abs(gy - 1);   // tiles away from the start tile
+      if (maze.grid[gx][gy] == 0 && steps >= 2 && steps <= 8) {
+        spots.add(new int[] {gx, gy});
+      }
+    }
+  }
+  for (int i = 0; i < n && spots.size() > 0; i++) {
+    int[] sp = spots.remove(int(random(spots.size())));
+    items.add(new Item(int((sp[0] + 0.5) * maze.tile), int((sp[1] + 0.5) * maze.tile), 'p'));
+  }
+}
+
+// Builds the open boss arena, puts the player on the left and wakes the Minotaur in the center
+void bossRoomGenerate() {
+  inBossRoom = true;
+  maze = new MazeGen(15, 11, 80);
+  maze.generateArena();
+  p1.x = int(3.5 * maze.tile);
+  p1.y = int(maze.centerY());
+  enemies.clear();
+  items.clear();
+
+  // two guaranteed potions right by the player's spawn
+  items.add(new Item(int(3.5 * maze.tile), int(maze.centerY() - 2 * maze.tile), 'p'));
+  items.add(new Item(int(3.5 * maze.tile), int(maze.centerY() + 2 * maze.tile), 'p'));
+
+  // plus a potion in each corner so the fight is winnable
+  items.add(new Item(int(2.5 * maze.tile), int(2.5 * maze.tile), 'p'));
+  items.add(new Item(int((maze.gw - 2.5) * maze.tile), int(2.5 * maze.tile), 'p'));
+  items.add(new Item(int(2.5 * maze.tile), int((maze.gh - 2.5) * maze.tile), 'p'));
+  items.add(new Item(int((maze.gw - 2.5) * maze.tile), int((maze.gh - 2.5) * maze.tile), 'p'));
+
+  minotaur.setPosition(int(maze.centerX()), int(maze.centerY()));
+  minotaur.wake();
 }
 
 // Resets player stats, movement keys, and builds a fresh maze
@@ -95,6 +147,9 @@ void restartGame() {
   rightPressed = false;
   sprinting = false;
   isGameOver = false;
+  isWin = false;
+  winTimer = 0;
+  mazeNumber = 1;
   mazegenerate();
 }
 
@@ -103,7 +158,7 @@ void draw() {
   background(120, 120, 120);
 
   // Only update sprint, movement, items, and enemies while playing and alive
-  if (isStarted && !isGameOver) {
+  if (isStarted && !isGameOver && !isWin) {
     // Sprint System
     boolean isMoving = upPressed || downPressed || leftPressed || rightPressed;
     if (sprinting && isMoving && stamina > 0) {
@@ -148,15 +203,31 @@ void draw() {
       }
     }
 
-    // Check if snakes drained all player health
+    // Boss fight
+    if (inBossRoom) {
+      minotaur.update(p1, maze);
+    }
+
+    // Check if enemies drained all player health
     if (p1.health <= 0) {
       p1.health = 0;
       isGameOver = true;
     }
 
-    // Reached the exit -> new maze
-    if (!isGameOver && maze.atExit(p1.x, p1.y)) {
-      mazegenerate();
+    // Boss dead -> short pause, then the win screen
+    if (inBossRoom && !isGameOver && minotaur.health <= 0) {
+      winTimer++;
+      if (winTimer > 45) isWin = true;
+    }
+
+    // Reached the exit -> next maze, or the boss room after the third maze
+    if (!isGameOver && !inBossRoom && maze.atExit(p1.x, p1.y)) {
+      if (mazeNumber < 3) {
+        mazeNumber++;
+        mazegenerate();
+      } else {
+        bossRoomGenerate();
+      }
     }
   }
 
@@ -175,7 +246,12 @@ void draw() {
 
   // CAMERA: shift the world so the player lands in the middle of the screen
   pushMatrix();
-  translate(width/2 - p1.x, height/2 - p1.y);
+  float shakeX = 0, shakeY = 0;
+  if (inBossRoom && minotaur.wakeTimer > 0 && !isGameOver) {
+    shakeX = random(-6, 6);
+    shakeY = random(-6, 6);
+  }
+  translate(width/2 - p1.x + shakeX, height/2 - p1.y + shakeY);
   maze.display(p1.x, p1.y);
   for (Item item : items) {
     item.display();
@@ -192,6 +268,32 @@ void draw() {
   // Startscreen / Game Over / UI
   if (!isStarted) {
     image(startScreen, width/2, height/2);
+  } else if (isWin) {
+    fill(0, 0, 0, 190);
+    rectMode(CORNER);
+    rect(0, 0, width, height);
+
+    textAlign(CENTER, CENTER);
+    fill(240, 200, 60);
+    textSize(72);
+    text("VICTORY", width/2, height/2 - 80);
+
+    fill(230);
+    textSize(24);
+    text("Theseus slew the Minotaur and escaped the labyrinth.", width/2, height/2 - 15);
+
+    rectMode(CENTER);
+    fill(40, 140, 60);
+    stroke(255);
+    strokeWeight(2);
+    rect(width/2, height/2 + 75, 260, 65, 10);
+
+    fill(255);
+    textSize(28);
+    text("PLAY AGAIN", width/2, height/2 + 75);
+
+    rectMode(CORNER);
+    noStroke();
   } else if (isGameOver) {
     // Dark translucent overlay
     fill(0, 0, 0, 190);
@@ -229,12 +331,63 @@ void draw() {
     rect(500, 83, p1.health*1.75, 45);
     fill(0, 256, 0);
     rect(500, 20, stamina*1.75, 40);
+
+    if (inBossRoom) {
+      drawBossUI();
+    } else {
+      drawExitHint();
+    }
+  }
+}
+
+// Arrow around the player pointing along the real path to the exit
+void drawExitHint() {
+  float ang = maze.hintAngle(p1.x, p1.y);
+  textAlign(RIGHT, TOP);
+  textSize(22);
+  fill(255);
+  text("Maze " + mazeNumber + " / 3", width - 20, 20);
+
+  if (!Float.isNaN(ang)) {
+    int steps = maze.stepsToExit(p1.x, p1.y);
+    fill(230, 200, 60);
+    text("Exit: " + steps + " cells away", width - 20, 50);
+
+    pushMatrix();
+    translate(width/2, height/2);
+    rotate(ang);
+    noStroke();
+    fill(230, 200, 60, 210);
+    triangle(120, 0, 92, -16, 92, 16);
+    popMatrix();
+  }
+}
+
+// Boss health bar + wake-up message
+void drawBossUI() {
+  float barW = 500;
+  rectMode(CORNER);
+  noStroke();
+  fill(30, 0, 0, 210);
+  rect(width/2 - barW/2 - 4, height - 60, barW + 8, 40);
+  fill(200, 30, 30);
+  rect(width/2 - barW/2, height - 56, barW * max(0, minotaur.health) / float(minotaur.maxHealth), 32);
+
+  textAlign(CENTER, CENTER);
+  textSize(18);
+  fill(255);
+  text("THE MINOTAUR   " + max(0, minotaur.health) + " / " + minotaur.maxHealth, width/2, height - 40);
+
+  if (minotaur.wakeTimer > 0) {
+    textSize(40);
+    fill(220, 40, 40);
+    text("THE MINOTAUR AWAKENS...", width/2, 120);
   }
 }
 
 // Keybinds
 void keyPressed() {
-  if (isGameOver && (key == 'r' || key == 'R')) {
+  if ((isGameOver || isWin) && (key == 'r' || key == 'R')) {
     restartGame();
     return;
   }
@@ -286,6 +439,12 @@ void mousePressed() {
       isStarted = true;
       restartGame();
     }
+  } else if (isWin) {
+    // Play Again button
+    if (mouseX > width/2 - 130 && mouseX < width/2 + 130 &&
+        mouseY > height/2 + 42 && mouseY < height/2 + 108) {
+      restartGame();
+    }
   } else if (isGameOver) {
     // Check Restart button bounds
     if (mouseX > width/2 - 130 && mouseX < width/2 + 130 &&
@@ -300,9 +459,9 @@ void mousePressed() {
       float angleToMouse = atan2(mouseY - height/2, mouseX - width/2);
       p1.attack(angleToMouse);
       
-      // Deal 50 damage if the Minotaur is within 250 pixels
-      if (minotaur.health > 0 && p1.checkHit(minotaur.x, minotaur.y, 250)) {
-        minotaur.health -= 50;
+      // One hit on the Minotaur (30 hits to kill). He only takes damage once awake in the boss room.
+      if (inBossRoom && minotaur.awake && minotaur.health > 0 && p1.checkHit(minotaur.x, minotaur.y, 300)) {
+        minotaur.hit();
         println("Minotaur hit! Health: " + minotaur.health);
       }
 

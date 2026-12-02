@@ -3,13 +3,13 @@ class Enemy {
   // Member Variables
   int x, y, w, h, health;
   float fx, fy;
-  float detectRange; // Single range for detection, chasing, and chase animation
-  boolean isChasing;
+  float attackRange;
+  boolean isAttacking;
   int attackCooldown;
-  Gif idleAnim, chaseAnim, currentAnim;
+  Gif idleAnim, attackAnim, currentAnim;
 
   // Constructor
-  Enemy(int x, int y, Gif idleAnim, Gif chaseAnim) {
+  Enemy(int x, int y, Gif idleAnim, Gif attackAnim) {
     this.x = x;
     this.y = y;
     this.fx = x;
@@ -17,12 +17,12 @@ class Enemy {
     this.w = 100;
     this.h = 100;
     this.health = 100;
-    this.detectRange = 350; // Adjust this one value to change detect, chase, and animation range
-    this.isChasing = false;
+    this.attackRange = 110;
+    this.isAttacking = false;
     this.attackCooldown = 0;
 
     this.idleAnim = idleAnim;
-    this.chaseAnim = chaseAnim;
+    this.attackAnim = attackAnim;
     this.currentAnim = idleAnim;
   }
 
@@ -41,15 +41,22 @@ class Enemy {
     }
 
     float d = dist(fx, fy, p.x, p.y);
-    boolean canSee = (d <= detectRange) && hasLineOfSight(p, maze, d);
+    boolean canSee = hasLineOfSight(p, maze);
 
     if (canSee) {
-      isChasing = true;
-      currentAnim = chaseAnim;
+      // Keep chasing the player until right up close (45px), even while attacking
       move(p, maze, d);
-      attack(p, d);
+
+      if (d <= attackRange) {
+        isAttacking = true;
+        currentAnim = attackAnim;
+        attack(p, d);
+      } else {
+        isAttacking = false;
+        currentAnim = idleAnim;
+      }
     } else {
-      isChasing = false;
+      isAttacking = false;
       currentAnim = idleAnim;
     }
 
@@ -64,7 +71,7 @@ class Enemy {
   }
 
   void move(Player p, MazeGen maze, float d) {
-    if (d <= detectRange && d > 45) {
+    if (d < 450 && d > 45) { // Increased detection range to 450px; stops right against player at 45px
       float speed = 2.5;
       float angle = atan2(p.y - fy, p.x - fx);
       float dx = cos(angle) * speed;
@@ -97,7 +104,10 @@ class Enemy {
   }
 
   // Checks points along the line between snake and player to see if a wall blocks vision
-  boolean hasLineOfSight(Player p, MazeGen maze, float d) {
+  boolean hasLineOfSight(Player p, MazeGen maze) {
+    float d = dist(fx, fy, p.x, p.y);
+    if (d > 450) return false; // Matches detection range
+
     int steps = int(d / 16);
     for (int i = 1; i < steps; i++) {
       float t = i / float(steps);
