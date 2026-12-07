@@ -1,7 +1,7 @@
 // Connor DeWeerd
 class Enemy {
   // Member Variables
-  int x, y, w, h, health;
+  int x, y, w, h, health, maxHealth;
   float fx, fy;
   float attackRange;
   boolean isAttacking;
@@ -16,7 +16,8 @@ class Enemy {
     this.fy = y;
     this.w = 100;
     this.h = 100;
-    this.health = 100;
+    this.maxHealth = 100;
+    this.health = maxHealth;
     this.attackRange = 110;
     this.isAttacking = false;
     this.attackCooldown = 0;
@@ -44,7 +45,6 @@ class Enemy {
     boolean canSee = hasLineOfSight(p, maze);
 
     if (canSee) {
-      // Keep chasing the player until right up close (45px), even while attacking
       move(p, maze, d);
 
       if (d <= attackRange) {
@@ -60,7 +60,6 @@ class Enemy {
       currentAnim = idleAnim;
     }
 
-    // Sync integer coordinates for rendering and sword hitboxes
     x = int(fx);
     y = int(fy);
   }
@@ -68,16 +67,26 @@ class Enemy {
   void display() {
     imageMode(CENTER);
     image(currentAnim, x, y, 125, 125);
+    drawHealthBar();
+  }
+
+  // Visual feedback: individual health bar following each enemy in the ArrayList
+  void drawHealthBar() {
+    rectMode(CORNER);
+    noStroke();
+    fill(180, 40, 40);
+    rect(x - 30, y - 62, 60, 7, 3);
+    fill(80, 220, 120);
+    rect(x - 30, y - 62, 60 * (health / float(maxHealth)), 7, 3);
   }
 
   void move(Player p, MazeGen maze, float d) {
-    if (d < 450 && d > 45) { // Increased detection range to 450px; stops right against player at 45px
+    if (d < 450 && d > 45) {
       float speed = 2.5;
       float angle = atan2(p.y - fy, p.x - fx);
       float dx = cos(angle) * speed;
       float dy = sin(angle) * speed;
 
-      // Move X and Y separately so the snake slides smoothly along walls
       if (!hitsSnakeWall(fx + dx, fy, maze)) {
         fx += dx;
       }
@@ -94,7 +103,6 @@ class Enemy {
     }
   }
 
-  // Custom centered hitbox for snakes
   boolean hitsSnakeWall(float nx, float ny, MazeGen maze) {
     float half = 18;
     return maze.isWall(floor((nx - half) / maze.tile), floor((ny - half) / maze.tile)) ||
@@ -103,10 +111,9 @@ class Enemy {
            maze.isWall(floor((nx + half) / maze.tile), floor((ny + half) / maze.tile));
   }
 
-  // Checks points along the line between snake and player to see if a wall blocks vision
   boolean hasLineOfSight(Player p, MazeGen maze) {
     float d = dist(fx, fy, p.x, p.y);
-    if (d > 450) return false; // Matches detection range
+    if (d > 450) return false;
 
     int steps = int(d / 16);
     for (int i = 1; i < steps; i++) {
