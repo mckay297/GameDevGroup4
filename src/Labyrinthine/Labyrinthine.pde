@@ -494,7 +494,7 @@ void mousePressed() {
         p1.attack(angleToMouse);
 
         // One hit on the Minotaur (30 hits to kill). He only takes damage once awake in the boss room.
-        if (inBossRoom && minotaur.awake && minotaur.health > 0 && p1.checkHit(minotaur.x, minotaur.y, 300)) {
+        if (inBossRoom && minotaur.awake && minotaur.health > 0 && p1.checkHit(minotaur.x, minotaur.y, 150)) {
           minotaur.hit();
           println("Minotaur hit! Health: " + minotaur.health);
         }

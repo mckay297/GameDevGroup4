@@ -80,7 +80,7 @@ class MazeGen {
     computeExitDistances();
   }
 
-  // Builds the open boss room: walls around the edge, empty floor everywhere else
+  // Builds the open boss room: walls around the edge, empty floor, and six 3x3 pillars
   void generateArena() {
     arena = true;
     pathDist = null;
@@ -88,6 +88,25 @@ class MazeGen {
       for (int y = 0; y < gh; y++) {
         boolean edge = (x == 0 || y == 0 || x == gw - 1 || y == gh - 1);
         grid[x][y] = edge ? 1 : 0;
+      }
+    }
+
+    // Pillars (top-left tile of each). Mirrored left/right and top/bottom around the center.
+    int cx = gw / 2;
+    int cy = gh / 2;
+    addPillar(cx - 10, cy - 8);   // upper left
+    addPillar(cx + 8,  cy - 8);   // upper right
+    addPillar(cx - 10, cy + 6);   // lower left
+    addPillar(cx + 8,  cy + 6);   // lower right
+    addPillar(cx - 1,  cy - 9);   // top middle
+    addPillar(cx - 1,  cy + 7);   // bottom middle
+  }
+
+  // Puts a 3x3 block of wall with its top-left corner at tile (tx, ty)
+  void addPillar(int tx, int ty) {
+    for (int x = tx; x < tx + 3; x++) {
+      for (int y = ty; y < ty + 3; y++) {
+        if (x > 0 && y > 0 && x < gw - 1 && y < gh - 1) grid[x][y] = 1;
       }
     }
   }
@@ -204,7 +223,7 @@ class MazeGen {
     for (int x = x0; x <= x1; x++) {
       for (int y = y0; y <= y1; y++) {
         if (grid[x][y] == 1) {
-          fill(60, 50, 45);          // wall
+          fill(60, 50, 45);          // wall / pillar
         } else if (arena) {
           fill(125, 100, 95);        // boss room floor
         } else {
