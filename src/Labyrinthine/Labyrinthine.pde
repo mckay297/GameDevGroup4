@@ -479,7 +479,7 @@ void mousePressed() {
     if (mouseX > width/2 - 130 && mouseX < width/2 + 130 &&
         mouseY > height/2 + 52 && mouseY < height/2 + 118) {
       restartGame();
-    }dd
+    }
   } else {
     if (stamina > 7 && mouseButton == LEFT) {
       stamina -= 14;
