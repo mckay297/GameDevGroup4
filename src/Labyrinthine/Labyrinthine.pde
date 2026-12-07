@@ -6,6 +6,8 @@ MazeGen maze;
 ArrayList<Enemy> enemies;
 ArrayList<Item> items;
 int px, py;
+int enemiesKilled = 0;
+int score = 0;
 float speed, stamina;
 boolean upPressed, downPressed, leftPressed, rightPressed, sprinting, isStarted, isGameOver, isWin;
 int mazeNumber = 1;      // 1-3 are mazes, then the boss room
@@ -77,17 +79,15 @@ void mazegenerate() {
         float roll = random(1);
         
         if (roll < 0.05) {
-          // 5% chance to spawn a snake
           enemies.add(new Enemy(spawnX, spawnY, snakeIdle, snakeAttack));
         } else if (roll < 0.065) {
-          // 1.5% chance to spawn a health potion ('p')
           items.add(new Item(spawnX, spawnY, 'p'));
         }
       }
     }
   }
 
-  // Mazes 2 and 3: two guaranteed potions near the start (maze 1 skips them, player is at full HP)
+  // Mazes 2 and 3: two guaranteed potions near the start
   if (mazeNumber > 1) {
     spawnStartPotions(2);
   }
@@ -98,7 +98,7 @@ void spawnStartPotions(int n) {
   ArrayList<int[]> spots = new ArrayList<int[]>();
   for (int gx = 1; gx < maze.gw - 1; gx++) {
     for (int gy = 1; gy < maze.gh - 1; gy++) {
-      int steps = abs(gx - 1) + abs(gy - 1);   // tiles away from the start tile
+      int steps = abs(gx - 1) + abs(gy - 1);
       if (maze.grid[gx][gy] == 0 && steps >= 2 && steps <= 8) {
         spots.add(new int[] {gx, gy});
       }
@@ -141,6 +141,8 @@ void restartGame() {
   p1.isAttacking = false;
   stamina = 100;
   speed = 3;
+  enemiesKilled = 0;
+  score = 0;
   upPressed = false;
   downPressed = false;
   leftPressed = false;
@@ -159,7 +161,6 @@ void draw() {
 
   // Only update sprint, movement, items, and enemies while playing and alive
   if (isStarted && !isGameOver && !isWin) {
-    // Sprint System
     boolean isMoving = upPressed || downPressed || leftPressed || rightPressed;
     if (sprinting && isMoving && stamina > 0) {
       speed = 8;
@@ -175,7 +176,6 @@ void draw() {
       speed = 3;
     }
 
-    // Movement management
     int step = int(speed);
     int dx = 0, dy = 0;
     if (upPressed)    dy -= step;
@@ -193,11 +193,13 @@ void draw() {
       }
     }
 
-    // Update snakes
+    // Update snakes (+50 score per enemy defeated)
     for (int i = enemies.size() - 1; i >= 0; i--) {
       Enemy e = enemies.get(i);
       if (e.health <= 0) {
         enemies.remove(i);
+        enemiesKilled++;
+        score += 50;
       } else {
         e.update(p1, maze);
       }
@@ -214,13 +216,14 @@ void draw() {
       isGameOver = true;
     }
 
-    // Boss dead -> short pause, then the win screen
+    // Boss dead -> +1000 score, short pause, then the win screen
     if (inBossRoom && !isGameOver && minotaur.health <= 0) {
+      if (winTimer == 0) score += 1000;
       winTimer++;
       if (winTimer > 45) isWin = true;
     }
 
-    // Reached the exit -> next maze, or the boss room after the third maze
+    // Reached the exit -> advance mazeNumber (1/3 -> 2/3 -> 3/3), then boss room
     if (!isGameOver && !inBossRoom && maze.atExit(p1.x, p1.y)) {
       if (mazeNumber < 3) {
         mazeNumber++;
@@ -267,71 +270,13 @@ void draw() {
 
   // Startscreen / Game Over / UI
   if (!isStarted) {
-    image(startScreen, width/2, height/2);
+    drawStartScreen();
   } else if (isWin) {
-    fill(0, 0, 0, 190);
-    rectMode(CORNER);
-    rect(0, 0, width, height);
-
-    textAlign(CENTER, CENTER);
-    fill(240, 200, 60);
-    textSize(72);
-    text("VICTORY", width/2, height/2 - 80);
-
-    fill(230);
-    textSize(24);
-    text("Theseus slew the Minotaur and escaped the labyrinth.", width/2, height/2 - 15);
-
-    rectMode(CENTER);
-    fill(40, 140, 60);
-    stroke(255);
-    strokeWeight(2);
-    rect(width/2, height/2 + 75, 260, 65, 10);
-
-    fill(255);
-    textSize(28);
-    text("PLAY AGAIN", width/2, height/2 + 75);
-
-    rectMode(CORNER);
-    noStroke();
+    drawEndScreen("VICTORY", "Theseus slew the Minotaur and escaped the labyrinth.", color(240, 200, 60), color(40, 140, 60), "PLAY AGAIN");
   } else if (isGameOver) {
-    // Dark translucent overlay
-    fill(0, 0, 0, 190);
-    rectMode(CORNER);
-    rect(0, 0, width, height);
-
-    // Game Over text & restart button
-    textAlign(CENTER, CENTER);
-    fill(220, 40, 40);
-    textSize(72);
-    text("YOU DIED", width/2, height/2 - 80);
-
-    fill(230);
-    textSize(24);
-    text("The labyrinth claimed another soul.", width/2, height/2 - 15);
-
-    // Restart Button
-    rectMode(CENTER);
-    fill(180, 40, 40);
-    stroke(255);
-    strokeWeight(2);
-    rect(width/2, height/2 + 75, 260, 65, 10);
-
-    fill(255);
-    textSize(28);
-    text("RESTART", width/2, height/2 + 75);
-    
-    // Reset drawing modes for the rest of the sketch
-    rectMode(CORNER);
-    noStroke();
+    drawEndScreen("YOU DIED", "The labyrinth claimed another soul.", color(220, 40, 40), color(180, 40, 40), "RESTART");
   } else {
-    noStroke();
-    image(guiOverlay, width/2, height/2, width, height);
-    fill(256, 0, 0);
-    rect(500, 83, p1.health*1.75, 45);
-    fill(0, 256, 0);
-    rect(500, 20, stamina*1.75, 40);
-
+    drawHUD();
     if (inBossRoom) {
       drawBossUI();
     } else {
@@ -340,18 +285,104 @@ void draw() {
   }
 }
 
-// Arrow around the player pointing along the real path to the exit
+// Start Screen with clear player controls
+void drawStartScreen() {
+  imageMode(CENTER);
+  image(startScreen, width/2, height/2);
+
+  rectMode(CORNER);
+  noStroke();
+  fill(15, 15, 15, 215);
+  rect(0, height - 56, width, 56);
+
+  textAlign(CENTER, CENTER);
+  fill(255);
+  textSize(20);
+  text("CONTROLS:   WASD to Move   |   SHIFT to Sprint   |   LEFT CLICK to Swing Sword   |   Click START or Press SPACE", width/2, height - 28);
+}
+
+// Separate HUD method: draws GUI overlay, visible HP/Stamina bars, Score, and Maze Level (1/3 - 3/3)
+void drawHUD() {
+  rectMode(CORNER);
+  noStroke();
+
+  // Draw GUI overlay FIRST so the dark boxes don't hide the bars
+  imageMode(CENTER);
+  image(guiOverlay, width/2, height/2, width, height);
+
+  // Stamina (top green bar) and HP (bottom red bar) drawn ON TOP inside the black borders
+  fill(0, 220, 70);
+  rect(504, 21, stamina * 1.66, 36);
+
+  fill(225, 35, 35);
+  rect(504, 83, p1.health * 1.66, 40);
+
+  // Far-left box: Score (+50 per enemy, +1000 for Minotaur)
+  textAlign(CENTER, CENTER);
+  fill(235, 200, 90);
+  textSize(22);
+  text("SCORE", 123, 44);
+  fill(255);
+  textSize(42);
+  text(score, 123, 92);
+
+  // Second box ("LVL:"): Maze 1/3, 2/3, 3/3, or BOSS
+  String roomLabel = inBossRoom ? "BOSS" : (mazeNumber + "/3");
+  fill(255);
+  textSize(36);
+  text(roomLabel, 345, 76);
+}
+
+// Conclusion Screen showing outcome + global run stats (Score and Enemies Slain)
+void drawEndScreen(String title, String subtitle, color titleColor, color btnColor, String btnLabel) {
+  fill(0, 0, 0, 195);
+  rectMode(CORNER);
+  rect(0, 0, width, height);
+
+  textAlign(CENTER, CENTER);
+  fill(titleColor);
+  textSize(72);
+  text(title, width/2, height/2 - 105);
+
+  fill(230);
+  textSize(24);
+  text(subtitle, width/2, height/2 - 40);
+
+  fill(235, 200, 90);
+  textSize(26);
+  text("Final Score: " + score + "   |   Enemies Slain: " + enemiesKilled, width/2, height/2 + 15);
+
+  rectMode(CENTER);
+  fill(btnColor);
+  stroke(255);
+  strokeWeight(2);
+  rect(width/2, height/2 + 85, 260, 65, 10);
+
+  fill(255);
+  textSize(28);
+  text(btnLabel, width/2, height/2 + 85);
+
+  rectMode(CORNER);
+  noStroke();
+}
+
+// Exit distance under the SCORE box + directional arrow around the player
 void drawExitHint() {
   float ang = maze.hintAngle(p1.x, p1.y);
-  textAlign(RIGHT, TOP);
-  textSize(22);
-  fill(255);
-  text("Maze " + mazeNumber + " / 3", width - 20, 20);
 
   if (!Float.isNaN(ang)) {
     int steps = maze.stepsToExit(p1.x, p1.y);
-    fill(230, 200, 60);
-    text("Exit: " + steps + " cells away", width - 20, 50);
+
+    // Placed on the left directly under the SCORE box
+    rectMode(CORNER);
+    noStroke();
+    fill(20, 18, 15, 190);
+    rect(24, 165, 235, 38, 6);
+
+    textAlign(LEFT, CENTER);
+    textSize(20);
+    fill(235, 200, 90);
+    text("Exit: " + steps + " cells away", 36, 184);
 
     pushMatrix();
     translate(width/2, height/2);
@@ -387,6 +418,12 @@ void drawBossUI() {
 
 // Keybinds
 void keyPressed() {
+  if (!isStarted && key == ' ') {
+    isStarted = true;
+    restartGame();
+    return;
+  }
+
   if ((isGameOver || isWin) && (key == 'r' || key == 'R')) {
     restartGame();
     return;
@@ -434,27 +471,17 @@ void keyReleased() {
 
 void mousePressed() {
   if (!isStarted) {
-    // Check start button bounds
     if (mouseX > 200 && mouseY > 207 && mouseX < 525 && mouseY < 333) {
       isStarted = true;
       restartGame();
     }
-  } else if (isWin) {
-    // Play Again button
+  } else if (isWin || isGameOver) {
     if (mouseX > width/2 - 130 && mouseX < width/2 + 130 &&
-        mouseY > height/2 + 42 && mouseY < height/2 + 108) {
+        mouseY > height/2 + 52 && mouseY < height/2 + 118) {
       restartGame();
-    }
-  } else if (isGameOver) {
-    // Check Restart button bounds
-    if (mouseX > width/2 - 130 && mouseX < width/2 + 130 &&
-        mouseY > height/2 + 42 && mouseY < height/2 + 108) {
-      restartGame();
-    }
+    }dd
   } else {
-    // Left Click to swing sword toward the mouse cursor
-    if(stamina>7){
-    if (mouseButton == LEFT) {
+    if (stamina > 7 && mouseButton == LEFT) {
       stamina -= 14;
       float angleToMouse = atan2(mouseY - height/2, mouseX - width/2);
       p1.attack(angleToMouse);
@@ -462,16 +489,14 @@ void mousePressed() {
       // One hit on the Minotaur (30 hits to kill). He only takes damage once awake in the boss room.
       if (inBossRoom && minotaur.awake && minotaur.health > 0 && p1.checkHit(minotaur.x, minotaur.y, 300)) {
         minotaur.hit();
-        println("Minotaur hit! Health: " + minotaur.health);
       }
 
       // Deal 50 damage to any snake within 110 pixels
       for (Enemy e : enemies) {
         if (e.health > 0 && p1.checkHit(e.x, e.y, 110)) {
           e.health -= 50;
-          println("Snake hit! Health: " + e.health);
         }
       }
-    }}
+    }
   }
 }
