@@ -16,6 +16,11 @@ PImage startScreen;
 PImage guiOverlay;
 PImage pauseScreen;
 PImage archImg;   // gateway to the next maze (drawn on the exit tile)
+// Maze tile art: ground, and the wall pieces (each rotated copy is made once at startup)
+PImage groundTile, wallLone, wallX;
+PImage[] wallI = new PImage[2];
+PImage[] wallR = new PImage[4];
+PImage[] wallT = new PImage[4];
 Gif gifRest, gifUp, gifDown, gifLeft, gifRight;
 Gif snakeIdle, snakeAttack;
 
@@ -32,6 +37,7 @@ void setup() {
   guiOverlay = loadImage("GUI.png");
   pauseScreen = loadImage("PauseScn.png");
   archImg = loadImage("Arch.png");
+  loadTileArt();
   p1 = new Player(width/2, height/2, this);
   minotaur = new Boss(0, 0, this);
 
@@ -50,6 +56,41 @@ void setup() {
   enemies = new ArrayList<Enemy>();
   items = new ArrayList<Item>();
   mazegenerate();
+}
+
+// Loads the ground and wall tile pictures and makes the rotated versions of each wall piece
+void loadTileArt() {
+  groundTile = loadImage("GroundTile.png");
+  wallLone = loadImage("Wall___.png");   // wall tile with no wall touching it
+  wallX = loadImage("Wall_X.png");       // wall on all 4 sides
+  PImage i0 = loadImage("Wall_I.png");   // straight, drawn vertical
+  PImage r0 = loadImage("Wall_R.png");   // corner, drawn with borders top + left
+  PImage t0 = loadImage("Wall_T.png");   // junction, drawn with the border on top
+  for (int k = 0; k < 4; k++) {
+    if (k < 2) wallI[k] = rotateCW(i0, k);
+    wallR[k] = rotateCW(r0, k);
+    wallT[k] = rotateCW(t0, k);
+  }
+}
+
+// Returns a copy of a square image turned clockwise by 90 degrees, 'turns' times
+PImage rotateCW(PImage src, int turns) {
+  if (src == null) return null;
+  PImage cur = src.copy();
+  int n = cur.width;
+  for (int t = 0; t < turns; t++) {
+    PImage next = createImage(n, n, ARGB);
+    cur.loadPixels();
+    next.loadPixels();
+    for (int y = 0; y < n; y++) {
+      for (int x = 0; x < n; x++) {
+        next.pixels[x * n + (n - 1 - y)] = cur.pixels[y * n + x];
+      }
+    }
+    next.updatePixels();
+    cur = next;
+  }
+  return cur;
 }
 
 // Builds a new random maze and puts the player at the start, Minotaur in the center, and snakes/potions along paths

@@ -177,6 +177,41 @@ class MazeGen {
     return grid[tx][ty] == 1;
   }
 
+  // For the tile art only: is this tile a wall? Outside the map counts as open, so the
+  // outer wall gets its decorated border facing outward.
+  boolean artWall(int tx, int ty) {
+    if (tx < 0 || ty < 0 || tx >= gw || ty >= gh) return false;
+    return grid[tx][ty] == 1;
+  }
+
+  // Picks the right wall picture (and rotation) from which of the 4 sides touch another wall:
+  // lone [] / I straight / R corner / T junction / X crossing
+  PImage wallTileFor(int tx, int ty) {
+    boolean n = artWall(tx, ty - 1);
+    boolean e = artWall(tx + 1, ty);
+    boolean s = artWall(tx, ty + 1);
+    boolean w = artWall(tx - 1, ty);
+    int count = (n ? 1 : 0) + (e ? 1 : 0) + (s ? 1 : 0) + (w ? 1 : 0);
+
+    if (count == 0) return wallLone;
+    if (count == 1) return (n || s) ? wallI[0] : wallI[1];      // end of a wall: keep it straight
+    if (count == 2) {
+      if (n && s) return wallI[0];            // vertical
+      if (e && w) return wallI[1];            // horizontal
+      if (e && s) return wallR[0];            // corner pieces, picture drawn with borders top + left
+      if (w && s) return wallR[1];
+      if (n && w) return wallR[2];
+      return wallR[3];                        // n + e
+    }
+    if (count == 3) {
+      if (!n) return wallT[0];                // border on the side with no wall
+      if (!e) return wallT[1];
+      if (!s) return wallT[2];
+      return wallT[3];
+    }
+    return wallX;
+  }
+
   // Player hitbox: a 28x28 box around the player's feet.
   boolean hitsWall(float px, float py) {
     float half = 14;
@@ -220,19 +255,22 @@ class MazeGen {
     boolean exitVisible = false;
 
     noStroke();
+    imageMode(CORNER);
     for (int x = x0; x <= x1; x++) {
       for (int y = y0; y <= y1; y++) {
-        if (grid[x][y] == 1) {
-          fill(60, 50, 45);          // wall / pillar
-        } else if (arena) {
-          fill(125, 100, 95);        // boss room floor
+        PImage img = (grid[x][y] == 1) ? wallTileFor(x, y) : groundTile;
+        if (img != null) {
+          image(img, x * tile, y * tile, tile, tile);
         } else {
-          fill(150, 140, 125);       // floor
+          // art missing: plain colors
+          if (grid[x][y] == 1) fill(60, 50, 45);
+          else fill(150, 140, 125);
+          rect(x * tile, y * tile, tile, tile);
         }
-        rect(x * tile, y * tile, tile, tile);
         if (!arena && x == gw - 2 && y == gh - 2) exitVisible = true;
       }
     }
+    imageMode(CENTER);
 
     // glow + the Arch.png gateway in the exit corner
     if (exitVisible) {
