@@ -15,12 +15,12 @@ int winTimer = 0;
 PImage startScreen;
 PImage guiOverlay;
 PImage pauseScreen;
-PImage archImg;   // gateway to the next maze (drawn on the exit tile)
-// Maze tile art: ground, and the wall pieces (each rotated copy is made once at startup)
+PImage archImg;
 PImage groundTile, wallLone, wallX;
 PImage[] wallI = new PImage[2];
 PImage[] wallR = new PImage[4];
 PImage[] wallT = new PImage[4];
+PImage[] wallEnd = new PImage[4];
 Gif gifRest, gifUp, gifDown, gifLeft, gifRight;
 Gif snakeIdle, snakeAttack;
 
@@ -47,7 +47,6 @@ void setup() {
   gifLeft  = new Gif(this, "TheseusLeft.gif");
   gifRight = new Gif(this, "TheseusRight.gif");
 
-  // Preload snake idle and attack animations once
   snakeIdle   = new Gif(this, "enemy.png");
   snakeAttack = new Gif(this, "snakeAttack.gif");
   snakeIdle.loop();
@@ -58,22 +57,22 @@ void setup() {
   mazegenerate();
 }
 
-// Loads the ground and wall tile pictures and makes the rotated versions of each wall piece
+
 void loadTileArt() {
   groundTile = loadImage("GroundTile.png");
-  wallLone = loadImage("Wall___.png");   // wall tile with no wall touching it
-  wallX = loadImage("Wall_X.png");       // wall on all 4 sides
-  PImage i0 = loadImage("Wall_I.png");   // straight, drawn vertical
-  PImage r0 = loadImage("Wall_R.png");   // corner, drawn with borders top + left
-  PImage t0 = loadImage("Wall_T.png");   // junction, drawn with the border on top
+  wallLone = loadImage("Wall___.png");
+  wallX = loadImage("Wall_X.png");
+  PImage i0 = loadImage("Wall_I.png");
+  PImage r0 = loadImage("Wall_R.png");
+  PImage t0 = loadImage("Wall_T.png");
+  PImage e0 = loadImage("Wall_Endcap.png");
   for (int k = 0; k < 4; k++) {
     if (k < 2) wallI[k] = rotateCW(i0, k);
     wallR[k] = rotateCW(r0, k);
     wallT[k] = rotateCW(t0, k);
+    wallEnd[k] = rotateCW(e0, k);
   }
 }
-
-// Returns a copy of a square image turned clockwise by 90 degrees, 'turns' times
 PImage rotateCW(PImage src, int turns) {
   if (src == null) return null;
   PImage cur = src.copy();
@@ -92,8 +91,6 @@ PImage rotateCW(PImage src, int turns) {
   }
   return cur;
 }
-
-// Builds a new random maze and puts the player at the start, Minotaur in the center, and snakes/potions along paths
 void mazegenerate() {
   inBossRoom = false;
   maze = new MazeGen(25, 25, 80);   // 25x25 cells, 80px per tile
@@ -122,7 +119,6 @@ void mazegenerate() {
         float roll = random(1);
 
         if (roll < 0.05) {
-          // 5% chance to spawn a snake
           enemies.add(new Enemy(spawnX, spawnY, snakeIdle, snakeAttack));
         } else if (roll < 0.065) {
           // 1.5% chance to spawn a health potion ('p')
@@ -138,7 +134,6 @@ void mazegenerate() {
   }
 }
 
-// Puts n health potions on open floor close to the start of the maze
 void spawnStartPotions(int n) {
   ArrayList<int[]> spots = new ArrayList<int[]>();
   for (int gx = 1; gx < maze.gw - 1; gx++) {
@@ -169,7 +164,7 @@ void bossRoomGenerate() {
   items.add(new Item(int(3.5 * maze.tile), int(maze.centerY() - 2 * maze.tile), 'p'));
   items.add(new Item(int(3.5 * maze.tile), int(maze.centerY() + 2 * maze.tile), 'p'));
 
-  // plus a potion in each corner so the fight is winnable
+  //potion in each corner so the fight is winnable
   items.add(new Item(int(2.5 * maze.tile), int(2.5 * maze.tile), 'p'));
   items.add(new Item(int((maze.gw - 2.5) * maze.tile), int(2.5 * maze.tile), 'p'));
   items.add(new Item(int(2.5 * maze.tile), int((maze.gh - 2.5) * maze.tile), 'p'));
@@ -259,17 +254,17 @@ void pMoveLogic() {
     // Sprint System
     boolean isMoving = upPressed || downPressed || leftPressed || rightPressed;
     if (sprinting && isMoving && stamina > 0) {
-      speed = 8;
+      speed = 400;
       stamina -= .8;
     } else {
       if (stamina < 100) {
-        stamina += .5;
+        stamina += 2;
       }
-      speed = 3;
+      speed = 7;
     }
     if (stamina < 0) {
       stamina = 0;
-      speed = 3;
+      speed = 7;
     }
 
     // Movement management
@@ -411,7 +406,7 @@ void drawExitHint() {
     int steps = maze.stepsToExit(p1.x, p1.y);
     fill(230, 200, 60);
     text(steps, 180, 15);
-textSize(22);
+    textSize(22);
     pushMatrix();
     translate(width/2, height/2);
     rotate(ang);
@@ -444,7 +439,7 @@ void drawBossUI() {
   }
 }
 
-// Is the mouse over the PAUSE tab (GUI) / Resume tab (pause screen) in the top right corner?
+
 boolean overPauseButton() {
   if (isPaused) {
     return mouseX > 885 && mouseY < 108;   // "Resume" tab on the pause screen
@@ -500,7 +495,7 @@ void keyReleased() {
 }
 
 void mousePressed() {
-  println(mouseX,mouseY);
+  println(mouseX, mouseY);
   if (!isStarted) {
     // Check start button bounds
     if (mouseX > 200 && mouseY > 207 && mouseX < 525 && mouseY < 333) {
@@ -530,21 +525,19 @@ void mousePressed() {
     // Left Click to swing sword toward the mouse cursor
     if (stamina>7) {
       if (mouseButton == LEFT) {
-        stamina -= 14;
+        stamina -= 22;
         float angleToMouse = atan2(mouseY - height/2, mouseX - width/2);
         p1.attack(angleToMouse);
 
         // One hit on the Minotaur (30 hits to kill). He only takes damage once awake in the boss room.
         if (inBossRoom && minotaur.awake && minotaur.health > 0 && p1.checkHit(minotaur.x, minotaur.y, 150)) {
           minotaur.hit();
-          println("Minotaur hit! Health: " + minotaur.health);
         }
 
         // Deal 50 damage to any snake within 110 pixels
         for (Enemy e : enemies) {
           if (e.health > 0 && p1.checkHit(e.x, e.y, 110)) {
             e.health -= 50;
-            println("Snake hit! Health: " + e.health);
           }
         }
       }

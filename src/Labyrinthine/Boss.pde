@@ -16,7 +16,7 @@ class BossAttack {
   }
 }
 
-// Wind gust fired by the Minotaur (minoAttack3), drawn with Windburst.gif
+// Wind gust fired by the Minotaur (minoAttack3)
 class BossProjectile {
   float x, y, vx, vy;
   int life = 150;
@@ -42,8 +42,6 @@ class BossProjectile {
       dead = true;
     }
   }
-
-  // img = the Windburst gif, heading = the direction the gif art points on its own
   void display(PImage img, float heading) {
     if (img == null) {
       noStroke();
@@ -63,24 +61,23 @@ class BossProjectile {
 class Boss {
   int x, y, health, maxHealth;
   int p;
-  Gif loopingGif;          // sleeping animation (Minotaurinthemaze.gif)
-  PImage awakeImg;         // standing sprite used while awake and not attacking (TourNorm.png)
-  Gif windGif;             // projectile art (Windburst.gif)
-  float windHeading = -QUARTER_PI;   // direction the Windburst art points on its own (up-right). Change if the gusts fly backwards.
-  float fx, fy;            // smooth position used for movement
+  Gif loopingGif;
+  PImage awakeImg;
+  Gif windGif;
+  float windHeading = -QUARTER_PI;
+  float fx, fy;
 
-  // Sizes (half of what they used to be)
-  float awakeSize = 320;   // drawn size of the awake sprites (the art is 1024x1024)
-  float sleepSize = 250;   // drawn size of the sleeping gif in the mazes
+  float awakeSize = 320;
+  float sleepSize = 250;
 
   // Hitboxes
-  float contactRadius = 70;   // standing this close to his center hurts. Smaller than the sword's reach so he can still be hit.
-  float bodyRadius = 80;      // how big he is for bumping into pillars and walls
+  float contactRadius = 70;
+  float bodyRadius = 80;
 
   // Dash: 32 frames of movement at dashSpeed = about 1000 pixels
   float dashSpeed = 32;
   int dashFrames = 32;
-  float dashHitRadius = 100;
+  float dashHitRadius = 150;
   float dashAng;
 
   // State
@@ -122,7 +119,6 @@ class Boss {
     loadAttacks(parent);
   }
 
-  // Finds the attack gifs in the data folder (names starting with "mino").
   void loadAttacks(PApplet parent) {
     java.io.File folder = new java.io.File(parent.dataPath(""));
     String[] names = folder.list();
@@ -154,14 +150,11 @@ class Boss {
       Gif g = new Gif(parent, best[t]);
       g.stop();
       attacks.add(new BossAttack(best[t], t, g, g));
-      println("Boss attack loaded: " + best[t] + " -> " + typeNames[t]);
     }
     if (attacks.size() == 0) {
-      println("Boss: no mino... attack gifs found in data folder");
     }
   }
 
-  // minoAttack1 = axe chop, minoAttack2 = leap slam, minoAttack3 = magic wave, minoDash = dash
   int classify(String low, int index) {
     if (low.contains("attack1")) return CHOP;
     if (low.contains("attack2")) return SLAM;
@@ -213,7 +206,7 @@ class Boss {
   void wake() {
     reset();
     awake = true;
-    wakeTimer = 75;   // ~2.5 seconds of rumbling before the fight starts
+    wakeTimer = 75;
   }
 
   // One sword hit from the player = 1 damage (60 hits to kill)
@@ -228,7 +221,7 @@ class Boss {
     return current != null && current.type == SLAM && attackTime >= 20 && attackTime <= 44;
   }
 
-  // Knocked silly by a pillar: can't move, attack or hurt you by touching him for 1 second
+
   void stun() {
     if (current != null && current.gif != null) current.gif.stop();
     current = null;
@@ -254,7 +247,7 @@ class Boss {
     if (hurtTimer > 0) hurtTimer--;
     if (contactCooldown > 0) contactCooldown--;
 
-    // stunned: no moving, no attacking, no contact damage (he can still be hit)
+
     if (stunTimer > 0) {
       stunTimer--;
       return;
@@ -262,7 +255,6 @@ class Boss {
 
     float d = dist(fx, fy, pl.x, pl.y);
 
-    // Contact damage: standing directly under him hurts (not while he's in the air)
     if (!isAirborne() && contactCooldown == 0 && d <= contactRadius) {
       damagePlayer(pl, 8);
       contactCooldown = 24;
@@ -326,13 +318,11 @@ class Boss {
       len = 38;
       // axe comes down around 1.0s; only hits in front of him
       if (attackTime == 31 && d <= 150 && (pl.x - fx) * facing > -30) damagePlayer(pl, 15);
-
     } else if (current.type == SLAM) {
       len = 106;
       // he leaps up and homes in on the player, then freezes his landing spot before coming down
       if (attackTime >= 14 && attackTime <= 28) chase(pl.x, pl.y, 10, maze);
       if (attackTime == 47 && d <= 130) damagePlayer(pl, 25);
-
     } else if (current.type == DASH) {
       len = 49 + dashFrames + 15;
       // wind-up (red warning lane): he aims at you for the first 24 frames, then the lane locks
@@ -355,7 +345,6 @@ class Boss {
           return;
         }
       }
-
     } else {
       len = 55;
       // two bursts of wind gusts from the front of him
@@ -470,11 +459,10 @@ class Boss {
     else if (stunTimer > 0) tint(255, 255, 140);
 
     if (!awake) {
-      image(loopingGif, x, y, sleepSize, sleepSize);   // asleep: stationary
+      image(loopingGif, x, y, sleepSize, sleepSize);
     } else {
       PImage img = awakeImg;
       if (current != null && current.img != null) img = current.img;
-      // during the dash he is drawn standing (he really moves across the arena)
       if (current != null && current.type == DASH && attackTime > 48) img = awakeImg;
       if (img != null) {
         pushMatrix();

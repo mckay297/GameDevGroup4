@@ -22,7 +22,7 @@ class Player {
     pDir = 'r';
     isAttacking = false;
     attackTimer = 0;
-    
+
     picon = new Gif(parent, "Theseus.gif");
     swordImg = loadImage("sword.png");
   }
@@ -35,7 +35,7 @@ class Player {
     // Render sword attack animation when attacking
     if (isAttacking) {
       drawSwordSwing();
-      
+
       attackTimer--;
       if (attackTimer <= 0) {
         isAttacking = false;
@@ -55,13 +55,13 @@ class Player {
   // Draws and animates the 90x90 swinging sword aimed toward the mouse click
   void drawSwordSwing() {
     pushMatrix();
-    translate(x, y + 10); 
-    
+    translate(x, y + 10);
+
     rotate(attackAngle);
-    
+
     float swingOffset = map(attackTimer, attackDuration, 0, -radians(60), radians(60));
     rotate(swingOffset);
-    
+
     if (swordImg != null) {
       imageMode(CENTER);
       image(swordImg, 45, 0, 90, 90);
@@ -71,7 +71,7 @@ class Player {
       line(0, 0, 50, 0);
     }
     popMatrix();
-    
+
     noStroke();
   }
 
@@ -80,6 +80,8 @@ class Player {
     return dist(this.x, this.y, targetX, targetY) <= reach;
   }
 
-  void move() {}
-  void Jump() {}
+  void move() {
+  }
+  void Jump() {
+  }
 }

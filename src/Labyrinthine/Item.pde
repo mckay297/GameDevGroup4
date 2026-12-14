@@ -37,5 +37,6 @@ class Item {
     return false;
   }
 
-  void fire() {}
+  void fire() {
+  }
 }

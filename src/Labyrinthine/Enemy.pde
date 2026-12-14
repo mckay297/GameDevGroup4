@@ -106,9 +106,9 @@ class Enemy {
   boolean hitsSnakeWall(float nx, float ny, MazeGen maze) {
     float half = 18;
     return maze.isWall(floor((nx - half) / maze.tile), floor((ny - half) / maze.tile)) ||
-           maze.isWall(floor((nx + half) / maze.tile), floor((ny - half) / maze.tile)) ||
-           maze.isWall(floor((nx - half) / maze.tile), floor((ny + half) / maze.tile)) ||
-           maze.isWall(floor((nx + half) / maze.tile), floor((ny + half) / maze.tile));
+      maze.isWall(floor((nx + half) / maze.tile), floor((ny - half) / maze.tile)) ||
+      maze.isWall(floor((nx - half) / maze.tile), floor((ny + half) / maze.tile)) ||
+      maze.isWall(floor((nx + half) / maze.tile), floor((ny + half) / maze.tile));
   }
 
   boolean hasLineOfSight(Player p, MazeGen maze) {
@@ -127,5 +127,6 @@ class Enemy {
     return true;
   }
 
-  void Jump() {}
+  void Jump() {
+  }
 }

@@ -95,11 +95,11 @@ class MazeGen {
     int cx = gw / 2;
     int cy = gh / 2;
     addPillar(cx - 10, cy - 8);   // upper left
-    addPillar(cx + 8,  cy - 8);   // upper right
+    addPillar(cx + 8, cy - 8);   // upper right
     addPillar(cx - 10, cy + 6);   // lower left
-    addPillar(cx + 8,  cy + 6);   // lower right
-    addPillar(cx - 1,  cy - 9);   // top middle
-    addPillar(cx - 1,  cy + 7);   // bottom middle
+    addPillar(cx + 8, cy + 6);   // lower right
+    addPillar(cx - 1, cy - 9);   // top middle
+    addPillar(cx - 1, cy + 7);   // bottom middle
   }
 
   // Puts a 3x3 block of wall with its top-left corner at tile (tx, ty)
@@ -194,7 +194,12 @@ class MazeGen {
     int count = (n ? 1 : 0) + (e ? 1 : 0) + (s ? 1 : 0) + (w ? 1 : 0);
 
     if (count == 0) return wallLone;
-    if (count == 1) return (n || s) ? wallI[0] : wallI[1];      // end of a wall: keep it straight
+    if (count == 1) {                           // end of a wall: endcap picture is drawn open at the top
+      if (n) return wallEnd[0];
+      if (e) return wallEnd[1];
+      if (s) return wallEnd[2];
+      return wallEnd[3];
+    }
     if (count == 2) {
       if (n && s) return wallI[0];            // vertical
       if (e && w) return wallI[1];            // horizontal
@@ -217,16 +222,16 @@ class MazeGen {
     float half = 14;
     float cy = py + 16;
     return isWall(floor((px - half) / tile), floor((cy - half) / tile)) ||
-           isWall(floor((px + half) / tile), floor((cy - half) / tile)) ||
-           isWall(floor((px - half) / tile), floor((cy + half) / tile)) ||
-           isWall(floor((px + half) / tile), floor((cy + half) / tile));
+      isWall(floor((px + half) / tile), floor((cy - half) / tile)) ||
+      isWall(floor((px - half) / tile), floor((cy + half) / tile)) ||
+      isWall(floor((px + half) / tile), floor((cy + half) / tile));
   }
 
   // World position of the start cell (top-left)
-  float startX() { 
+  float startX() {
     return tile * 1.5;
   }
-  float startY() { 
+  float startY() {
     return tile * 1.5;
   }
 
