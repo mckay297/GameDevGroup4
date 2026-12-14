@@ -1,5 +1,7 @@
 // Made by McKay Essig, David Madden, Marz Meyer, Connor Deweerd
 import gifAnimation.*;
+import processing.sound.*;
+SoundFile theme,bt;
 Player p1;
 Boss minotaur;
 MazeGen maze;
@@ -25,6 +27,10 @@ Gif gifRest, gifUp, gifDown, gifLeft, gifRight;
 Gif snakeIdle, snakeAttack;
 
 void setup() {
+  bt = new SoundFile (this, "Minotaur.mp3");
+  theme = new SoundFile (this, "Laberinthenesoundtrack.mp3");
+  theme.play();
+  theme.loop();
   isStarted = false;
   isGameOver = false;
   isWin = false;
@@ -152,6 +158,9 @@ void spawnStartPotions(int n) {
 
 // Builds the open boss arena, puts the player on the left and wakes the Minotaur in the center
 void bossRoomGenerate() {
+  theme.stop();
+  bt.play();
+  bt.loop();
   inBossRoom = true;
   maze = new MazeGen(15, 11, 80);
   maze.generateArena();
@@ -254,8 +263,8 @@ void pMoveLogic() {
     // Sprint System
     boolean isMoving = upPressed || downPressed || leftPressed || rightPressed;
     if (sprinting && isMoving && stamina > 0) {
-      speed = 12;
-      stamina -= .8;
+      speed = 1000;
+      stamina -= .0;
     } else {
       if (stamina < 100) {
         stamina += 1.5;
