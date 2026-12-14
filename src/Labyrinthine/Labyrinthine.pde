@@ -254,11 +254,11 @@ void pMoveLogic() {
     // Sprint System
     boolean isMoving = upPressed || downPressed || leftPressed || rightPressed;
     if (sprinting && isMoving && stamina > 0) {
-      speed = 400;
+      speed = 12;
       stamina -= .8;
     } else {
       if (stamina < 100) {
-        stamina += 2;
+        stamina += 1.5;
       }
       speed = 7;
     }
