@@ -1,5 +1,5 @@
 
-# GameDevGroup4
+# Labyrinthine
 # Game Title: Labyrinthine: Theseus and the Minotaur
 # Game inspiration idea
 <img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/a2cfe23e-b583-45af-b01d-bfe0edf61139" />
