@@ -71,7 +71,7 @@
 
 
 ## By David Madden
-
+# Note: You need the sound library to use our sound
 
 
 # Game Pitch [Labyrinthine] By McKay Essig
